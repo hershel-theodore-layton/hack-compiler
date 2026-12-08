@@ -21,8 +21,11 @@ jobs:
           - "4.168"
           - "25.6.0"
           - "25.7.0"
-          - "25.11.0"
-          - "26.03.28"
+          # These hhvm versions SIGILL when they receive an interrupt.
+          # This has nothing to do with the hack-compiler, the fault is
+          # with the broken hhvm build.
+          # - "25.11.0"
+          # - "26.03.28"
           - "26.06.05"
           - "26.09.29"
           - "beta"
