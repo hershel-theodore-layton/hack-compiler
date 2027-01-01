@@ -17,8 +17,6 @@ jobs:
       fail-fast: false
       matrix:
         hhvm:
-          - "4.153"
-          - "4.168"
           - "25.6.0"
           - "25.7.0"
           # These hhvm versions SIGILL when they receive an interrupt.
@@ -31,10 +29,10 @@ jobs:
           - "26.12.07"
           - "26.12.14"
           - "26.12.21"
-          - "beta"
+          - "26.12.28"
     runs-on: ubuntu-24.04
     container:
-      image: ${{ startsWith(matrix.hhvm, '4') && format('hhvm/hhvm:{0}-latest', matrix.hhvm) || format('hersheltheodorelayton/hhvm-full:{0}', matrix.hhvm) }}
+      image: hersheltheodorelayton/hhvm-full:${{matrix.hhvm}}
     steps:
       - uses: actions/checkout@v7
       - name: Create branch for version alias
@@ -44,7 +42,6 @@ jobs:
       - uses: hershel-theodore-layton/actions/hack-lint-test@master
         with:
           hhvm: ${{matrix.hhvm}}
-          hhvm_flags: ${{ startsWith(matrix.hhvm, '4') && '-dhhvm.autoload.enabled=true -dhhvm.autoload.db.path=.var/facts.db' || '' }}
           lint_engine: pha-server
           skip_tests: true
           typecheck_engine: strict
@@ -53,16 +50,16 @@ jobs:
           # Restore test inputs and native autoload configuration after the package check.
           git restore tests .hhvmconfig.hdf bin/hack-compiler.hack build.sh
           mkdir -p .var
-          hhvm -dhhvm.autoload.enabled=true -dhhvm.autoload.db.path=.var/facts.db tests/run.hack
-          hhvm -dhhvm.autoload.enabled=true -dhhvm.autoload.db.path=.var/facts.db tests/write-source.hack
-          sh tests/namespace-contexts.sh -dhhvm.autoload.enabled=true -dhhvm.autoload.db.path=.var/facts.db
-          SERVER_TEST_PORT=$((10643 + $(printf '%s' '${{ matrix.hhvm }}' | cksum | cut -d ' ' -f1) % 1000)) sh tests/server-modes.sh -dhhvm.autoload.enabled=true -dhhvm.autoload.db.path=.var/facts.db
-          HACK_COMPILER_TEST_COMPRESSED=--compressed SERVER_TEST_PORT=$((10643 + $(printf '%s' '${{ matrix.hhvm }}' | cksum | cut -d ' ' -f1) % 1000)) sh tests/server-modes.sh -dhhvm.autoload.enabled=true -dhhvm.autoload.db.path=.var/facts.db
-          sh tests/cli-mode.sh -dhhvm.autoload.enabled=true -dhhvm.autoload.db.path=.var/facts.db
-          sh tests/typecheck.sh -dhhvm.autoload.enabled=true -dhhvm.autoload.db.path=.var/facts.db
-          sh tests/source-selection.sh -dhhvm.autoload.enabled=true -dhhvm.autoload.db.path=.var/facts.db
+          hhvm tests/run.hack
+          hhvm tests/write-source.hack
+          sh tests/namespace-contexts.sh
+          SERVER_TEST_PORT=$((10643 + $(printf '%s' '${{ matrix.hhvm }}' | cksum | cut -d ' ' -f1) % 1000)) sh tests/server-modes.sh
+          HACK_COMPILER_TEST_COMPRESSED=--compressed SERVER_TEST_PORT=$((10643 + $(printf '%s' '${{ matrix.hhvm }}' | cksum | cut -d ' ' -f1) % 1000)) sh tests/server-modes.sh
+          sh tests/cli-mode.sh
+          sh tests/typecheck.sh
+          sh tests/source-selection.sh
           sh build.sh
           git diff --exit-code -- bin/hack-compiler.sh
           bin/hack-compiler.sh --mode resource --root src > .var/built-compiler.resource
-          hhvm -dhhvm.autoload.enabled=true -dhhvm.autoload.db.path=.var/facts.db bin/hack-compiler.hack --mode resource --root src > .var/source-compiler.resource
+          hhvm bin/hack-compiler.hack --mode resource --root src > .var/source-compiler.resource
           cmp .var/source-compiler.resource .var/built-compiler.resource
